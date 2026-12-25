@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="Generate inspiring random quotes and keep your last 10 unique quotes saved automatically in SQLite.">
+    <title>Quote Generator with History</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+
+    <div class="page-bg" aria-hidden="true"></div>
+
+    <!-- Header & Navigation -->
+    <header class="site-header">
+        <div class="container header-inner">
+            <a href="#top" class="brand" aria-label="Quote Generator with History home">
+                <span class="brand-mark" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>
+                        <path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>
+                    </svg>
+                </span>
+                <span class="brand-text">Quote<strong>Flow</strong></span>
+            </a>
+
+            <button
+                type="button"
+                class="nav-toggle"
+                id="nav-toggle"
+                aria-expanded="false"
+                aria-controls="primary-nav"
+                aria-label="Toggle navigation menu"
+            >
+                <svg class="icon-menu" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="4" y1="6" x2="20" y2="6"/>
+                    <line x1="4" y1="12" x2="20" y2="12"/>
+                    <line x1="4" y1="18" x2="20" y2="18"/>
+                </svg>
+                <svg class="icon-close" viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+
+            <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation">
+                <a href="#generator" class="nav-link">Generator</a>
+                <a href="#history" class="nav-link">History</a>
+                <a href="#about" class="nav-link">About</a>
+            </nav>
+        </div>
+    </header>
+
+    <main id="main-content" class="container main-container">
+        <!-- Hero Heading -->
+        <section id="top" class="hero">
+            <span class="eyebrow">
+                <span class="eyebrow-dot" aria-hidden="true"></span>
+                Fresh inspiration, saved automatically
+            </span>
+            <h1 class="hero-title">Quote Generator <span class="hero-accent">with History</span></h1>
+            <p class="hero-subtitle">
+                Discover thoughtful random quotes via our Flask backend and keep your
+                last {{ history_limit }} unique favorites safely stored in SQLite.
+            </p>
+        </section>
+
+        <!-- Error / Info Banner -->
+        <div
+            id="error-banner"
+            class="alert-banner {% if not db_error %}is-hidden{% endif %}"
+            role="alert"
+            aria-live="assertive"
+        >
+            <svg class="alert-icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"/>
+                <line x1="12" y1="8" x2="12" y2="12"/>
+                <line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span id="error-message" class="alert-text">{{ db_error or "" }}</span>
+            <button type="button" id="dismiss-error" class="alert-close" aria-label="Dismiss message">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <line x1="18" y1="6" x2="6" y2="18"/>
+                    <line x1="6" y1="6" x2="18" y2="18"/>
+                </svg>
+            </button>
+        </div>
+
+        <!-- Main Quote Display Card -->
+        <section id="generator" class="quote-section" aria-label="Featured quote generator">
+            <article class="quote-card" id="quote-card">
+                <div class="quote-card-top">
+                    <div class="quote-icon-badge" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M16 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>
+                            <path d="M5 3a2 2 0 0 0-2 2v6a2 2 0 0 0 2 2 1 1 0 0 1 1 1v1a2 2 0 0 1-2 2 1 1 0 0 0-1 1v2a1 1 0 0 0 1 1 6 6 0 0 0 6-6V5a2 2 0 0 0-2-2z"/>
+                        </svg>
+                    </div>
+                    <span id="quote-status-pill" class="status-pill {% if not latest_quote %}is-hidden{% endif %}">
+                        {% if latest_quote %}Latest saved quote{% endif %}
+                    </span>
+                </div>
+
+                <div class="quote-body" id="quote-body" aria-live="polite">
+                    <!-- Loading Skeleton -->
+                    <div id="loading-overlay" class="loading-overlay is-hidden" aria-hidden="true">
+                        <div class="spinner"></div>
+                        <p class="loading-label">Fetching a fresh quote&hellip;</p>
+                    </div>
+
+                    <blockquote class="quote-text" id="quote-text">
+                        {% if latest_quote %}
+                            &ldquo;{{ latest_quote.quote_text }}&rdquo;
+                        {% else %}
+                            &ldquo;Click the button below to discover your first inspirational quote.&rdquo;
+                        {% endif %}
+                    </blockquote>
+
+                    <div class="quote-meta">
+                        <cite class="quote-author" id="quote-author">
+                            {% if latest_quote %}
+                                &mdash; {{ latest_quote.author }}
+                            {% else %}
+                                &mdash; QuoteFlow
+                            {% endif %}
+                        </cite>
+                        <span class="quote-timestamp {% if not latest_quote %}is-hidden{% endif %}" id="quote-timestamp">
+                            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12 6 12 12 16 14"/>
+                            </svg>
+                            <span id="quote-timestamp-text">{{ latest_quote.fetched_at if latest_quote else "" }}</span>
+                        </span>
+                    </div>
+                </div>
+
+                <div class="quote-actions">
+                    <button
+                        type="button"
+                        id="generate-btn"
+                        class="btn btn-primary"
+                        aria-describedby="generate-hint"
+                    >
+                        <svg class="btn-icon icon-refresh" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M21 12a9 9 0 1 1-9-9c2.52 0 4.93 1 6.74 2.74L21 8"/>
+                            <path d="M21 3v5h-5"/>
+                        </svg>
+                        <span id="generate-btn-text">Generate New Quote</span>
+                    </button>
+
+                    <button
+                        type="button"
+                        id="copy-btn"
+                        class="btn btn-secondary"
+                        {% if not latest_quote %}disabled{% endif %}
+                    >
+                        <svg class="btn-icon icon-copy" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                            <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                        </svg>
+                        <svg class="btn-icon icon-check is-hidden" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <polyline points="20 6 9 17 4 12"/>
+                        </svg>
+                        <span id="copy-btn-text">Copy Quote</span>
+                    </button>
+                </div>
+                <p id="generate-hint" class="sr-only">Fetches a new random quote from the Flask server and saves it if unique.</p>
+            </article>
+        </section>
+
+        <!-- History Section -->
+        <section id="history" class="history-section" aria-labelledby="history-heading">
+            <div class="section-header">
+                <div class="section-title-group">
+                    <h2 id="history-heading" class="section-title">Recent History</h2>
+                    <span class="count-pill" id="history-count" aria-label="Saved quotes count">
+                        {{ quotes|length }} / {{ history_limit }}
+                    </span>
+                </div>
+
+                <button
+                    type="button"
+                    id="clear-history-btn"
+                    class="btn btn-ghost-danger {% if not quotes %}is-hidden{% endif %}"
+                >
+                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 6h18"/>
+                        <path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6"/>
+                        <path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>
+                    </svg>
+                    <span>Clear History</span>
+                </button>
+            </div>
+            <p class="section-subtitle">Your last {{ history_limit }} unique quotes, newest first. Duplicates are never saved twice.</p>
+
+            <!-- Empty State -->
+            <div id="empty-history" class="empty-state {% if quotes %}is-hidden{% endif %}">
+                <div class="empty-illustration" aria-hidden="true">
+                    <svg viewBox="0 0 64 64" width="60" height="60" fill="none">
+                        <rect x="10" y="12" width="44" height="40" rx="8" fill="#eef2ff" stroke="#c7d2fe" stroke-width="2"/>
+                        <path d="M22 26h20M22 34h14M22 42h10" stroke="#6366f1" stroke-width="2.5" stroke-linecap="round"/>
+                        <circle cx="46" cy="42" r="9" fill="#ffffff" stroke="#a5b4fc" stroke-width="2"/>
+                        <path d="M46 38v4l2.5 2" stroke="#4f46e5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                </div>
+                <h3 class="empty-title">No quotes saved yet</h3>
+                <p class="empty-description">
+                    Tap <strong>Generate New Quote</strong> above to fetch your first quote.
+                    Every unique quote will appear here and stay saved even after restarts.
+                </p>
+            </div>
+
+            <!-- History Cards Grid -->
+            <ol id="history-list" class="history-list {% if not quotes %}is-hidden{% endif %}" data-limit="{{ history_limit }}">
+                {% for item in quotes %}
+                <li class="history-card">
+                    <div class="history-card-header">
+                        <span class="history-rank">#{{ loop.index }}</span>
+                        <span class="history-time">
+                            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12 6 12 12 16 14"/>
+                            </svg>
+                            {{ item.fetched_at }}
+                        </span>
+                        <button
+                            type="button"
+                            class="history-copy-btn"
+                            data-quote="{{ item.quote_text }}"
+                            data-author="{{ item.author }}"
+                            aria-label="Copy quote by {{ item.author }}"
+                            title="Copy quote"
+                        >
+                            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <rect width="14" height="14" x="8" y="8" rx="2" ry="2"/>
+                                <path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <p class="history-quote">&ldquo;{{ item.quote_text }}&rdquo;</p>
+                    <p class="history-author">&mdash; {{ item.author }}</p>
+                </li>
+                {% endfor %}
+            </ol>
+        </section>
+
+        <!-- About Section -->
+        <section id="about" class="about-section" aria-labelledby="about-heading">
+            <h2 id="about-heading" class="section-title">How It Works</h2>
+            <div class="about-grid">
+                <article class="about-card">
+                    <div class="about-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <circle cx="12" cy="12" r="10"/>
+                            <line x1="2" y1="12" x2="22" y2="12"/>
+                            <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+                        </svg>
+                    </div>
+                    <h3 class="about-card-title">Flask API Proxy</h3>
+                    <p class="about-card-text">
+                        The browser only talks to Flask. Flask fetches quotes from the DummyJSON API with a 10-second timeout and strict response validation.
+                    </p>
+                </article>
+
+                <article class="about-card">
+                    <div class="about-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <ellipse cx="12" cy="5" rx="9" ry="3"/>
+                            <path d="M3 5v14a9 3 0 0 0 18 0V5"/>
+                            <path d="M3 12a9 3 0 0 0 18 0"/>
+                        </svg>
+                    </div>
+                    <h3 class="about-card-title">Persistent SQLite</h3>
+                    <p class="about-card-text">
+                        Every unique quote is saved with a parameterized query and a UNIQUE constraint, so history survives restarts without duplicates.
+                    </p>
+                </article>
+
+                <article class="about-card">
+                    <div class="about-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10"/>
+                            <path d="m9 12 2 2 4-4"/>
+                        </svg>
+                    </div>
+                    <h3 class="about-card-title">Resilient Errors</h3>
+                    <p class="about-card-text">
+                        If the external API is unreachable or times out, you get a friendly message while your existing quote history remains completely intact.
+                    </p>
+                </article>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="site-footer">
+        <div class="container footer-inner">
+            <p class="footer-brand"><strong>Quote Generator with History</strong> &middot; Built with Flask, SQLite &amp; Vanilla JS</p>
+            <p class="footer-note">Quotes provided via DummyJSON API</p>
+        </div>
+    </footer>
+
+    <!-- Clear History Confirmation Modal -->
+    <div
+        id="confirm-modal"
+        class="modal-backdrop is-hidden"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+        aria-describedby="modal-desc"
+    >
+        <div class="modal-card">
+            <h3 id="modal-title" class="modal-title">Clear all quote history?</h3>
+            <p id="modal-desc" class="modal-text">
+                This will permanently remove all saved quotes from your local SQLite database. This action cannot be undone.
+            </p>
+            <div class="modal-actions">
+                <button type="button" id="cancel-clear-btn" class="btn btn-secondary">Cancel</button>
+                <button type="button" id="confirm-clear-btn" class="btn btn-danger">Yes, Clear History</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast is-hidden" role="status" aria-live="polite">
+        <span id="toast-message"></span>
+    </div>
+
+    <script src="{{ url_for('static', filename='js/script.js') }}"></script>
+</body>
+</html>
